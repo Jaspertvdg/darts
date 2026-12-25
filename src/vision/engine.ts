@@ -61,13 +61,16 @@ export class Engine {
     return null
   }
 
-  /** Kalibreert op een volledig beeld in werkpixels. `turn` draait de cijfers, in vakken. */
-  calibrate(img: Img, turn = 0): Calibration | null {
+  /**
+   * Kalibreert op een beeld in werkpixels. `turn` draait de cijfers, in vakken. Is `img` een uitsnede, dan
+   * geven `at` en `size` de plek en de maat van het volledige beeld.
+   */
+  calibrate(img: Img, turn = 0, at: P2 = [0, 0], size: P2 = [img.w, img.h]): Calibration | null {
     let cal: Calibration | null = null
     for (const gain of [1, 2, 3.5]) if ((cal = calibrate(gain === 1 ? img : flat(img, gain)))) break
     this.state = 'setup'
     this.tracker = null
-    this.cal = cal && (turn ? cal.rotated(turn) : cal)
+    this.cal = cal && (turn ? cal.rotated(turn) : cal).movedBy(-at[0], -at[1], size)
     if (this.cal) this.box = region(this.cal)
     return this.cal
   }
@@ -80,6 +83,9 @@ export class Engine {
     this.shift = null
     this.still = new Stillness(4)
   }
+
+  /** Na een onderbreking, zoals een vergrendelde telefoon: controleer de opstelling zodra het kan. */
+  wake() { this.checked = -Infinity }
 
   /** Eén beeld: de uitsnede `box` in werkpixels. */
   frame(rgba: Uint8Array | Uint8ClampedArray, w: number, h: number, now: number): Report {

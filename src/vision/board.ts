@@ -66,11 +66,52 @@ function ringScore(b: Board, { red, green, both }: Masks): number {
   return ((ring(boardPoints(b, (R_DOUBLE_IN + R_DOUBLE_OUT) / 2)) + treble) / 2) * (1 - between)
 }
 
+/**
+ * Zoekt de ellips waar zoveel mogelijk van de contour op ligt, rondom geteld. Een logo dat aan de ring vastzit
+ * telt dan niet mee. Vaste reeks "willekeurige" grepen, zodat hetzelfde beeld altijd hetzelfde geeft.
+ */
+function robustEllipse(xy: Float32Array): Board | null {
+  const n = xy.length / 2
+  let seed = 1, best: Board | null = null, most = 0
+  const next = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const fitted = (pts: Float32Array): Board | null => {
+    const e = scope((k) => cv.fitEllipseDirect(k(cv.matFromArray(pts.length / 2, 1, cv.CV_32FC2, pts)))) as any
+    const { width: w, height: h } = e.size
+    if (!(Math.min(w, h) > 80) || !(Math.min(w, h) / Math.max(w, h) >= 0.4) || ![e.center.x, e.center.y, w, h, e.angle].every(Number.isFinite)) return null
+    return { cx: e.center.x, cy: e.center.y, major: Math.max(w, h) / 2, minor: Math.min(w, h) / 2, angle: mod(e.angle + (w >= h ? 0 : 90), 180), score: 0 }
+  }
+  const near = (b: Board, step: number, on?: number[]) => {
+    const c = Math.cos(rad(b.angle)), s = Math.sin(rad(b.angle)), seen = new Uint8Array(120)
+    for (let i = 0; i < n; i += step) {
+      const x = xy[2 * i] - b.cx, y = xy[2 * i + 1] - b.cy, u = (x * c + y * s) / b.major, v = (y * c - x * s) / b.minor
+      if (Math.abs(Math.hypot(u, v) - 1) > 0.01) continue
+      seen[Math.floor(((Math.atan2(v, u) / Math.PI + 1) / 2) * 119.999)] = 1
+      on?.push(xy[2 * i], xy[2 * i + 1])
+    }
+    return seen.reduce((t, v) => t + v, 0)
+  }
+  const step = Math.max(1, Math.floor(n / 600))
+  for (let round = 0; round < 200; round++) {
+    // Eén punt uit elk zesde deel van de contour, zodat de greep het hele bord omspant.
+    const from = next(), pts = new Float32Array(12)
+    for (let j = 0; j < 6; j++) { const i = Math.floor(((from + (j + next() * 0.9) / 6) % 1) * n); pts[2 * j] = xy[2 * i]; pts[2 * j + 1] = xy[2 * i + 1] }
+    const b = fitted(pts), count = b ? near(b, step) : 0
+    if (count > most) { most = count; best = b }
+  }
+  for (let round = 0; best && round < 3; round++) {
+    const on: number[] = []
+    near(best, 1, on)
+    best = (on.length > 40 && fitted(Float32Array.from(on))) || best
+  }
+  return best
+}
+
 export function findBoard(img: Img, minScore = 0.45): Board | null {
   const scale = Math.min(1, DETECT_SIZE / Math.max(img.w, img.h))
   const small = scale < 1 ? shrink(img, 1 / scale) : img
   const masks = colourMasks(small)
-  let best: Board | null = null
+  let best = null as Board | null
+  const rough: Float32Array[] = []
   scope((k) => {
     const mask = toMat(k, masks.both, 1)
     for (const size of [3, 7, 11]) {
@@ -93,10 +134,19 @@ export function findBoard(img: Img, minScore = 0.45): Board | null {
         const b: Board = { cx: e.center.x, cy: e.center.y, major: d1 / 2, minor: d2 / 2, angle: mod(angle, 180), score: 0 }
         b.score = ringScore(b, masks)
         if (!best || b.score > best.score) best = b
+        // Niet in de Python-referentie: in videobeeld loopt kleur uit en plakt een gekleurd logo aan de dubbelring vast.
+        if (b.score < 0.9 && c.rows > 200) rough.push(new Float32Array(c.data32S))
       })
     }
+    if (best && best.score >= 0.9) return
+    for (const contour of rough) {
+      const b = robustEllipse(contour)
+      if (!b) continue
+      b.score = ringScore(b, masks)
+      if (!best || b.score > best.score) best = b
+    }
   })
-  const b = best as Board | null
+  const b = best
   if (!b || b.score < minScore) return null
   return { cx: b.cx / scale, cy: b.cy / scale, major: b.major / scale, minor: b.minor / scale, angle: b.angle, score: b.score }
 }

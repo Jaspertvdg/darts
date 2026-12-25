@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Darts, testversie</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Darts">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#A9D8FF">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+  <section class="view">
+    <video id="video" playsinline muted></video>
+    <canvas id="lines"></canvas>
+    <p id="intro">Zet de telefoon neer met de achtercamera naar een leeg bord.</p>
+  </section>
+  <section class="side">
+    <p id="state" class="state" role="status">Fase 1: herkenning testen</p>
+    <div id="score" class="score" hidden><b id="field">-</b><span id="detail"></span></div>
+    <ol id="throws" class="throws"></ol>
+    <div class="buttons">
+      <button id="open" class="main">Camera aan</button>
+      <button id="start" class="main" hidden disabled>Start tellen</button>
+      <button id="again" hidden>Opnieuw kalibreren</button>
+      <button id="turn" hidden>Cijfers draaien</button>
+      <button id="voice" hidden aria-pressed="false">Stem aan</button>
+      <button id="share" hidden>Diagnosebestand delen</button>
+    </div>
+    <ul id="checks" class="checks"></ul>
+    <div id="options" class="options" hidden>
+      <label>Beeld <select id="size"><option value="4k">4K (3840x2160)</option><option value="4:3">1920x1440</option><option value="hd">1920x1080</option></select></label>
+      <label>Lens <select id="lens"></select></label>
+      <label id="zoomRow" hidden>Zoom <input id="zoom" type="range" step="0.1"> <output id="zoomValue"></output></label>
+    </div>
+    <dl id="numbers" class="numbers"></dl>
+  </section>
+</main>
+<script type="module" src="./src/testpage.ts"></script>
+</body>
+</html>

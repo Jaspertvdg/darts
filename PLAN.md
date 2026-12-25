@@ -52,8 +52,10 @@ De pagina's van WebKit en Apple's forum zijn vanuit mijn omgeving geblokkeerd. P
 | Schaduwverloop en half licht | 7/24 | 24/24 |
 | 30% licht met veel ruis | 5/24 | 19/24, en 24/24 als de ruis door middelen halveert |
 | Gespiegeld (camera aan de andere kant) | 23/24 | |
-| 75% van de pixels | 22/24 | |
-| 50% van de pixels | 21/24 | |
+| 75% van de pixels | 20/24 | |
+| 60% van de pixels | 22/24 | |
+
+**Kleur in videobeeld.** Video bewaart kleur op minder pixels dan een foto. Daardoor plakte het rode merklogo aan de dubbelring vast en mislukte de kalibratie op één van de voorbeeldborden, ook met de aanpak van het origineel. De app zoekt de ring in dat geval opnieuw zonder de uitschieters. Alle 8 borden slagen nu, ook met zes keer zo grove kleur.
 
 Los daarvan heb ik de 8 foto's van het lege bord omgerekend naar andere kijkhoeken. Kalibreren lukte van -52 tot +60 graden in 79 van de 80 pogingen, met een fout van hooguit 0,62 mm. Bij -60 graden lukte het 6 van de 8 keer.
 
