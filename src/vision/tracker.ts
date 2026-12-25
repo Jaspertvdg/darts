@@ -23,7 +23,63 @@ export type TrackerEvent =
   | { kind: 'unknown'; before: Img; after: Img }
   | { kind: 'cleared'; count: number }
 
+export interface Options {
+  stillFrames: number // zo lang moet het beeld stilstaan, in beelden van 1/30 s
+  average: number // zoveel stilstaande beelden worden gemiddeld, tegen ruis in het donker
+  perTurn: number
+}
+
 const count = (m: Uint8Array) => { let n = 0; for (let i = 0; i < m.length; i++) if (m[i]) n++; return n }
+
+/** Merkt of het beeld stilstaat en middelt de laatste stilstaande beelden. */
+export class Stillness {
+  private prev: Gray | null = null
+  private since = 0
+  private recent: Img[] = []
+  still = 0
+
+  constructor(private average: number) {}
+
+  update(img: Img, now: number): boolean {
+    const small = toGray(shrink(img, SMALL)), prev = this.prev
+    this.prev = small
+    if (!prev || changedPixels(prev.data, small.data) > 12) {
+      this.still = 0
+      this.since = now
+      this.recent = []
+      return false
+    }
+    // Reken de verstreken tijd om naar beelden bij 30 per seconde.
+    this.still = Math.max(this.still + 1, Math.round((now - this.since) / TICK))
+    this.recent.push(img)
+    if (this.recent.length > this.average) this.recent.shift()
+    return true
+  }
+
+  /** Gemiddelde van de laatste stilstaande beelden. */
+  image(): Img {
+    const list = this.recent, last = list[list.length - 1]
+    if (list.length === 1) return last
+    const data = new Uint8Array(last.data.length), n = list.length, half = n >> 1
+    for (let i = 0; i < data.length; i++) {
+      let s = half
+      for (let j = 0; j < n; j++) s += list[j].data[i]
+      data[i] = (s / n) | 0
+    }
+    return { ...last, data }
+  }
+}
+
+/** Aantal pixels dat echt veranderde. In een donker, ruizig beeld ligt de lat hoger dan de 14 van de referentie. */
+function changedPixels(a: Uint8Array, b: Uint8Array): number {
+  const hist = new Uint32Array(256)
+  for (let i = 0; i < a.length; i++) hist[Math.abs(a[i] - b[i])]++
+  let noise = 0
+  for (let seen = hist[0]; seen < 0.68 * a.length; seen += hist[++noise]);
+  let n = 0
+  for (let v = Math.max(14, 6 * noise) + 1; v < 256; v++) n += hist[v]
+  return n
+}
 
 export class Tracker {
   readonly box: Box
@@ -35,18 +91,26 @@ export class Tracker {
   private removing = false
   private held = false // iets onleesbaars, bijvoorbeeld een pijl in de muur, zit er nog
   private trusted = false // wordt waar bij de eerste goede pijl, want toen was het bord leeg
-  private prev: Gray | null = null
-  private since = 0 // tijdstip waarop het beeld stil werd
-  private still = 0
+  private motion: Stillness
   /** Milliseconden die de laatste volledige vergelijking kostte. */
   cost = 0
 
+  private options: Options
+
   /** `empty` is de uitsnede `box` van het lege bord. */
-  constructor(private cal: Calibration, empty: Img, private nets: Net[], private stillFrames = 6, private perTurn = 3) {
-    this.box = region(cal)
-    this.offset = [this.box[0], this.box[1]]
+  constructor(private cal: Calibration, empty: Img, private nets: Net[], options: Partial<Options> = {}, box = region(cal)) {
+    this.options = { stillFrames: 6, average: 1, perTurn: 3, ...options }
+    this.box = box
+    this.offset = [box[0], box[1]]
     this.empty = this.base = empty
+    this.motion = new Stillness(this.options.average)
   }
+
+  /** Waar als er niets in het bord zit en er niets gebeurt. */
+  get idle() { return !this.darts.length && !this.held && !this.removing && this.status === 'ready' && this.motion.still >= this.options.stillFrames }
+  get still() { return this.motion.still }
+  /** Het laatste stilstaande beeld. */
+  image() { return this.motion.image() }
 
   private changed(a: Img, b: Img, measure: (a: Img, b: Img) => Field = difference): Uint8Array {
     return strongArea(measure(shrink(a, SMALL), shrink(b, SMALL)))
@@ -65,24 +129,14 @@ export class Tracker {
 
   /** `img` is de uitsnede `box`; `now` het tijdstip in ms. */
   update(img: Img, now: number): TrackerEvent | null {
-    const small = toGray(shrink(img, SMALL)), prev = this.prev
-    let moved = Infinity
-    if (prev) {
-      moved = 0
-      for (let i = 0; i < small.data.length; i++) if (Math.abs(small.data[i] - prev.data[i]) > 14) moved++
-    }
-    this.prev = small
-    if (moved > 12) {
-      this.still = 0
-      this.since = now
+    const before = this.motion.still
+    if (!this.motion.update(img, now)) {
       this.status = 'moving'
       return null
     }
-    // Reken de verstreken tijd om naar beelden bij 30 per seconde.
-    const before = this.still, slot = (n: number) => (n < this.stillFrames ? 0 : 1 + Math.floor(n / 15))
-    this.still = Math.max(before + 1, Math.round((now - this.since) / TICK))
+    const slot = (n: number) => (n < this.options.stillFrames ? 0 : 1 + Math.floor(n / 15))
     if (slot(this.still) === slot(before)) return null
-    const t = performance.now(), event = this.settled(img)
+    const t = performance.now(), event = this.settled(this.motion.image())
     this.cost = performance.now() - t
     return event
   }
@@ -110,18 +164,17 @@ export class Tracker {
       this.status = 'removing'
       return null
     }
-    if (this.darts.length >= this.perTurn) {
+    if (this.darts.length >= this.options.perTurn) {
       this.status = 'full'
       return null
     }
-    const before = this.base
-    if (!this.trusted && isRemoval(before, img, this.cal, this.offset, this.nets)) {
+    const before = this.base, dart = findInCrop(before, img, this.cal, this.offset, this.nets)
+    if (!this.trusted && isRemoval(before, img, this.cal, this.offset, this.nets, dart)) {
       // Het bord was niet leeg bij het kalibreren. Nu is het leger, dus ga daarvan uit.
       this.empty = this.base = img
       this.status = 'ready'
       return null
     }
-    const dart = findInCrop(before, img, this.cal, this.offset, this.nets)
     // Een onzekere misser is meestal een schaduw, een verschoven cijferring of een pijl die uit beeld steekt: tel hem, maar verzin geen plek.
     if (dart && dart.field === 'MISS' && !this.placed(dart, before, img)) return this.unknown(before, img, changed)
     if (!dart) {

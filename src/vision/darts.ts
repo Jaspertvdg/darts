@@ -361,8 +361,8 @@ export function findInCrop(before: Img, after: Img, cal: Calibration, offset: P2
 }
 
 /** Waar als er een pijl is weggehaald: die is dan duidelijker te zien als de beelden van plaats wisselen. */
-export function isRemoval(before: Img, after: Img, cal: Calibration, offset: P2, nets: Net[]): boolean {
-  const came = findInCrop(before, after, cal, offset, nets), went = findInCrop(after, before, cal, offset, nets)
+export function isRemoval(before: Img, after: Img, cal: Calibration, offset: P2, nets: Net[], came = findInCrop(before, after, cal, offset, nets)): boolean {
+  const went = findInCrop(after, before, cal, offset, nets)
   return went !== null && (came === null || went.sure > came.sure + 0.1)
 }
 

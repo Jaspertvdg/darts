@@ -41,6 +41,17 @@ export class Calibration {
   boardPoint([x, y]: P2): P2 { return apply(this.toBoard, x, y) }
   score(mm: P2) { return scoreAt(mm, this.radii) }
   margin(mm: P2) { return marginAt(mm, this.radii) }
+  /** Dezelfde kalibratie voor een beeld waarvan de hoek linksboven op (x, y) ligt. */
+  movedBy(x: number, y: number, size: P2) { return new Calibration(mul([1, 0, -x, 0, 1, -y, 0, 0, 1], this.toImage), this.errorMm, size, this.radii) }
+  /** Grootste verschuiving in mm op het bord ten opzichte van een andere kalibratie. */
+  distanceTo(other: Calibration): number {
+    let far = 0
+    for (const r of [0, 103, 166]) for (let i = 0; i < 12; i++) {
+      const mm: P2 = [r * Math.sin(i * rad(30)), -r * Math.cos(i * rad(30))], p = this.boardPoint(other.imagePoint(mm))
+      far = Math.max(far, Math.hypot(p[0] - mm[0], p[1] - mm[1]))
+    }
+    return far
+  }
   /** Draai de cijferring `steps` vakken met de klok mee. */
   rotated(steps: number) { return new Calibration(mul(this.toImage, rotation(rad(18 * steps))), this.errorMm, this.size, this.radii) }
 
@@ -198,9 +209,19 @@ export function calibrate(img: Img, maxError = 1.5): Calibration | null {
   const masks = colourMasks(img), colour = blurGray(masks.both, 1)
   // Vind het midden via de bull: de grootste gekleurde vlek bij het midden van de ellips.
   m = alignRotation(alignCentre(m, colour, board), masks)
+  return settle(img, m, RINGS.slice(), [7, 5, 3.5, 3, 3], masks, colour, maxError)
+}
+
+/** Stelt een bestaande kalibratie bij op een nieuw beeld. Null als de draden niet meer in de buurt liggen. */
+export function recalibrate(img: Img, cal: Calibration, maxError = 1.5): Calibration | null {
+  const masks = colourMasks(img)
+  return settle(img, cal.toImage, cal.radii.slice(2), [7, 5, 3, 3], masks, blurGray(masks.both, 1), maxError)
+}
+
+function settle(img: Img, m: M3, rings: number[], spans: number[], masks: Masks, colour: Gray, maxError: number): Calibration | null {
   const grey = blurGray(toGray(img), 0.8)
-  let res = new Float64Array(), rings = RINGS.slice()
-  for (const span of [7, 5, 3.5, 3, 3]) {
+  let res = new Float64Array()
+  for (const span of spans) {
     const seen = observe(colour, grey, m, span)
     if (seen.length < 100) return null
     for (let i = 0; i < 3; i++) {
