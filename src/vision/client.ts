@@ -65,6 +65,8 @@ export class Vision {
   setup() { this.mode = 'setup'; this.cal = null; void this.loop() }
   count() { this.mode = 'count'; this.send({ type: 'start' }) }
   wake() { this.send({ type: 'wake' }) }
+  /** Laat de worker bewaren wat hij nu ziet, voor het diagnosebestand. */
+  missed() { this.send({ type: 'missed' }) }
   stop() { this.mode = 'off' }
 
   private async loop() {

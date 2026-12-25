@@ -18,13 +18,14 @@ export type ToWorker =
   | ({ type: 'calibrate'; turn: number; at: P2; size: P2 } & Shot)
   | { type: 'start' }
   | { type: 'wake' }
+  | { type: 'missed' }
   | ({ type: 'frame'; now: number } & Shot)
 
-export interface ThrowInfo { dart: Dart | null; before: Blob; after: Blob }
+export interface ThrowInfo { dart: Dart | null; missed: boolean; before: Blob; after: Blob }
 export type FromWorker =
   | { type: 'ready'; ms: number }
   | { type: 'error'; message: string }
   | { type: 'looked'; buf: ArrayBuffer; board: Board | null; quality: Quality | null }
   | { type: 'calibrated'; buf: ArrayBuffer; cal: CalInfo | null; quality: Quality | null; ms: number }
-  | { type: 'frame'; buf: ArrayBuffer; state: State; status: Status; shiftMm: number | null; gain: number; ms: number; heap: number; cal: CalInfo | null; cleared: number | null }
+  | { type: 'frame'; buf: ArrayBuffer; state: State; status: Status; shiftMm: number | null; gain: number; blur: number; ms: number; heap: number; cal: CalInfo | null; cleared: number | null }
   | { type: 'throw'; info: ThrowInfo; ms: number }

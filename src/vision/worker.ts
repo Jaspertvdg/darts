@@ -46,6 +46,11 @@ async function handle(m: ToWorker) {
   if (!e) throw new Error('De herkenning is nog niet geladen')
   if (m.type === 'start') return e.start()
   if (m.type === 'wake') return e.wake()
+  if (m.type === 'missed') {
+    const p = e.pair()
+    if (p) post({ type: 'throw', info: { dart: null, missed: true, before: await jpeg(p.before), after: await jpeg(p.after) }, ms: 0 })
+    return
+  }
   const rgba = new Uint8ClampedArray(m.buf, 0, m.w * m.h * 4)
   if (m.type === 'look') {
     const found = e.look(fromRgba(rgba, m.w, m.h, null))
@@ -60,12 +65,12 @@ async function handle(m: ToWorker) {
   const fresh = r.calibration !== sent
   sent = r.calibration
   post({
-    type: 'frame', buf: m.buf, state: r.state, status: r.status, shiftMm: r.shiftMm, gain: r.gain, ms, heap: heapBytes(),
+    type: 'frame', buf: m.buf, state: r.state, status: r.status, shiftMm: r.shiftMm, gain: r.gain, blur: r.blur, ms, heap: heapBytes(),
     cal: fresh ? info(e) : null, cleared: r.event?.kind === 'cleared' ? r.event.count : null,
   }, [m.buf])
   if (r.event && r.event.kind !== 'cleared') {
     const [before, after] = [await jpeg(r.event.before), await jpeg(r.event.after)]
-    post({ type: 'throw', info: { dart: r.event.kind === 'dart' ? r.event.dart : null, before, after }, ms })
+    post({ type: 'throw', info: { dart: r.event.kind === 'dart' ? r.event.dart : null, missed: false, before, after }, ms })
   }
 }
 

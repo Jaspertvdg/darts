@@ -6,6 +6,7 @@
 import type { Calibration } from './calibration.ts'
 import { shrink, toGray, type Box, type Field, type Gray, type Img } from './cv.ts'
 import { difference, findInCrop, isRemoval, region, strongArea, unexplained, type Dart } from './darts.ts'
+import { amplify, sharpen } from './light.ts'
 import type { P2 } from './math.ts'
 import type { Net } from './tip-net.ts'
 
@@ -27,6 +28,8 @@ export interface Options {
   stillFrames: number // zo lang moet het beeld stilstaan, in beelden van 1/30 s
   average: number // zoveel stilstaande beelden worden gemiddeld, tegen ruis in het donker
   perTurn: number
+  blur: number // onscherpte (sigma in pixels) die eerst wordt teruggehaald
+  retry: boolean // zoek nog eens met versterkt verschil als er geen duidelijke pijl gevonden is
 }
 
 const count = (m: Uint8Array) => { let n = 0; for (let i = 0; i < m.length; i++) if (m[i]) n++; return n }
@@ -99,10 +102,10 @@ export class Tracker {
 
   /** `empty` is de uitsnede `box` van het lege bord. */
   constructor(private cal: Calibration, empty: Img, private nets: Net[], options: Partial<Options> = {}, box = region(cal)) {
-    this.options = { stillFrames: 6, average: 1, perTurn: 3, ...options }
+    this.options = { stillFrames: 6, average: 1, perTurn: 3, blur: 0, retry: false, ...options }
     this.box = box
     this.offset = [box[0], box[1]]
-    this.empty = this.base = empty
+    this.empty = this.base = this.prepare(empty)
     this.motion = new Stillness(this.options.average)
   }
 
@@ -111,6 +114,27 @@ export class Tracker {
   get still() { return this.motion.still }
   /** Het laatste stilstaande beeld. */
   image() { return this.motion.image() }
+  /** Het beeld waarmee nu vergeleken wordt, zoals de camera het gaf. */
+  get reference() { return this.raw(this.base) }
+
+  private originals = new WeakMap<Img, Img>()
+  private prepare(img: Img): Img {
+    const out = sharpen(img, this.options.blur)
+    this.originals.set(out, img)
+    return out
+  }
+  private raw(img: Img) { return this.originals.get(img) ?? img }
+
+  /** Zoekt de nieuwe pijl. Lukt dat niet goed, dan nog eens met een versterkt verschil. */
+  private find(before: Img, after: Img): Dart | null {
+    let best = findInCrop(before, after, this.cal, this.offset, this.nets)
+    if (this.options.retry) for (const k of [1.6, 2.4]) {
+      if (best && best.sure > 0.6) break
+      const d = findInCrop(before, amplify(before, after, k), this.cal, this.offset, this.nets)
+      if (d && d.sure > Math.max(0.5, (best?.sure ?? 0) + 0.15)) best = d
+    }
+    return best
+  }
 
   private changed(a: Img, b: Img, measure: (a: Img, b: Img) => Field = difference): Uint8Array {
     return strongArea(measure(shrink(a, SMALL), shrink(b, SMALL)))
@@ -136,7 +160,7 @@ export class Tracker {
     }
     const slot = (n: number) => (n < this.options.stillFrames ? 0 : 1 + Math.floor(n / 15))
     if (slot(this.still) === slot(before)) return null
-    const t = performance.now(), event = this.settled(this.motion.image())
+    const t = performance.now(), event = this.settled(this.prepare(this.motion.image()))
     this.cost = performance.now() - t
     return event
   }
@@ -168,7 +192,7 @@ export class Tracker {
       this.status = 'full'
       return null
     }
-    const before = this.base, dart = findInCrop(before, img, this.cal, this.offset, this.nets)
+    const before = this.base, dart = this.find(before, img)
     if (!this.trusted && isRemoval(before, img, this.cal, this.offset, this.nets, dart)) {
       // Het bord was niet leeg bij het kalibreren. Nu is het leger, dus ga daarvan uit.
       this.empty = this.base = img
@@ -186,7 +210,7 @@ export class Tracker {
     this.trusted = true
     this.darts.push(dart)
     this.status = 'ready'
-    return { kind: 'dart', dart, before, after: img }
+    return { kind: 'dart', dart, before: this.raw(before), after: this.raw(img) }
   }
 
   private placed(dart: Dart, before: Img, img: Img): boolean {
@@ -200,7 +224,7 @@ export class Tracker {
     // Een verschoven cijferring of een hand telt niet als iets dat eruit gehaald moet worden.
     this.held ||= changed < HAND && count(this.foreign(img)) * SMALL * SMALL >= LEFT
     this.status = 'ready'
-    return { kind: 'unknown', before, after: img }
+    return { kind: 'unknown', before: this.raw(before), after: this.raw(img) }
   }
 
   /** Waar het beeld veranderde, lijkt het nu meer op het lege bord dan daarvoor. */

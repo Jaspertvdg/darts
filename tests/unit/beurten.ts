@@ -5,13 +5,14 @@ import { crop, type Img } from '../../src/vision/cv.ts'
 import { Tracker } from '../../src/vision/tracker.ts'
 import { canvas, dist, jpeg, json, nets, noise, ready } from './helpers.ts'
 
-export function play(...names: string[]) {
+/** `retry` test de tweede poging van de app: die mag uit handen, muur en schaduwen geen pijlen verzinnen. */
+export function play(retry: boolean, ...names: string[]) {
   beforeAll(ready)
   const meta = json('tests/fixtures/beurten/154516.json')
   const scene = async (n: string) => canvas(await jpeg(/^\d$/.test(n) ? `tests/fixtures/beurten/154516-${n}.jpg` : `tests/golden/scenes/${n}.jpg`), meta.size, meta.box)
 
-  test.each<any>(json('tests/golden/beurten.json').filter((g: any) => names.includes(g.name)))('$name', async (g) => {
-    const cal = calibrate(await scene('0'))!, first = await scene(g.steps[0].scene), t = new Tracker(cal, crop(first, g.box), nets)
+  test.each<any>(json('tests/golden/beurten.json').filter((g: any) => names.includes(g.name)))(`$name${retry ? ', tweede poging aan' : ''}`, async (g) => {
+    const cal = calibrate(await scene('0'))!, first = await scene(g.steps[0].scene), t = new Tracker(cal, crop(first, g.box), nets, { retry })
     expect(t.box).toEqual(g.box)
     const size = t.empty.data.length, pats = [0, 1, 2, 3].map((s) => noise(size, s).map((v) => Math.floor(v / 3)))
     let n = 0
@@ -26,6 +27,11 @@ export function play(...names: string[]) {
         const want = step.events[seen.length]
         seen.push([n, e.kind, e.kind === 'dart' ? e.dart.field : e.kind === 'cleared' ? e.count : null])
         if (e.kind === 'dart' && want?.[3]) expect(dist(e.dart.mm, want[3])).toBeLessThan(0.15) // Python rondt af op 0,1 mm
+      }
+      if (retry) {
+        const darts = (list: any[]) => list.filter((e) => e[1] === 'dart').map((e) => e[2])
+        expect(darts(seen), step.scene).toEqual(darts(step.events))
+        continue
       }
       if (g.name === 'stuiter') {
         // Een met opzet verschoven cijferring is een grensgeval: of de tweede verschuiving als stuiter telt, hangt af van

@@ -1,3 +1,3 @@
 import { play } from './beurten.ts'
 
-play('muur_en_bord', 'ring_scheef')
+play(false, 'muur_en_bord', 'ring_scheef')

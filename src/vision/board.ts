@@ -214,7 +214,7 @@ const RULES: [keyof Quality, string, string, number, number, boolean, string][] 
   ['insidePct', 'Bord in beeld', '%', 100, 100, true, 'Het hele bord moet zichtbaar zijn. Zet de telefoon verder weg of richt hem bij.'],
   ['pxPerMm', 'Detail', 'px/mm', 1.8, 1.3, true, 'Het bord is te klein in beeld. Zet de telefoon dichterbij.'],
   ['angle', 'Kijkhoek', '°', 45, 55, false, 'De telefoon staat erg schuin. Zet hem meer voor het bord.'],
-  ['edgeMm', 'Scherpte', 'mm', 2, 3, false, 'Het beeld is onscherp. Veeg de lens schoon en zorg dat het statief stilstaat.'],
+  ['edgeMm', 'Scherpte', 'mm', 2, 3, false, 'Het beeld is onscherp. Meer licht op het bord helpt het meest. Veeg ook de lens schoon.'],
   ['brightness', 'Licht', '', 90, 55, true, 'Te donker. Richt een lamp op het bord.'],
   ['clippedPct', 'Overbelicht', '%', 2, 8, false, 'Te fel licht of schittering. Verplaats de lamp.'],
   ['evenness', 'Gelijkmatig licht', '', 0.55, 0.35, true, 'Eén kant is veel donkerder. Zet de lamp rechter voor het bord.'],

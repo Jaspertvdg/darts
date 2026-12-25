@@ -57,6 +57,8 @@ De pagina's van WebKit en Apple's forum zijn vanuit mijn omgeving geblokkeerd. P
 
 **Kleur in videobeeld.** Video bewaart kleur op minder pixels dan een foto. Daardoor plakte het rode merklogo aan de dubbelring vast en mislukte de kalibratie op één van de voorbeeldborden, ook met de aanpak van het origineel. De app zoekt de ring in dat geval opnieuw zonder de uitschieters. Alle 8 borden slagen nu, ook met zes keer zo grove kleur.
 
+**Zacht beeld in het donker (na de eerste test op de iPhone).** Het bord werd goed gezien, pijlen vaak niet. Nagebootst: als de telefoon ruis gladstrijkt, verdwijnen eerst de dunne schacht en punt, terwijl het bord nog prima te vinden is. De app meet nu de onscherpte op het bord en haalt die terug, en zoekt bij een onduidelijke pijl nog eens met versterkt verschil. In nagebootst zacht beeld klopt het vak bij 21 van de 24 worpen, tegen 3 van de 9 (licht zacht) en 0 van de 9 (flink zacht) daarvoor. Of dit ook op de iPhone de oorzaak was, moet het diagnosebestand laten zien.
+
 Los daarvan heb ik de 8 foto's van het lege bord omgerekend naar andere kijkhoeken. Kalibreren lukte van -52 tot +60 graden in 79 van de 80 pogingen, met een fout van hooguit 0,62 mm. Bij -60 graden lukte het 6 van de 8 keer.
 
 Gevolgen voor het plan:

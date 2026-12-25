@@ -85,6 +85,10 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#throws li').length === 3, null, { timeout: 35000 })
   assert.deepEqual(await page.$$eval('#throws li b', (all) => all.map((b) => b.textContent)), want, 'na herstel van de camera')
 
+  // Een gemiste pijl melden bewaart de beelden.
+  await page.click('#missed')
+  await page.waitForFunction(() => document.querySelectorAll('#throws li').length === 4, null, { timeout: 5000 })
+
   // Diagnosebestand: eerste tik maakt het, tweede tik geeft het door.
   const [file] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), (async () => {
     await page.click('#share')
@@ -92,7 +96,7 @@ try {
     if ((await page.textContent('#share')).startsWith('Delen')) await page.click('#share')
   })()])
   const data = JSON.parse(readFileSync(await file.path(), 'utf8'))
-  assert.equal(data.throws.length, 6)
+  assert.equal(data.throws.length, 7)
   assert(data.log.some((l) => l.includes('camera herstellen')))
   assert(data.throws.every((t) => t.before.startsWith('data:image/jpeg') && t.after.startsWith('data:image/jpeg')))
   assert(data.view.startsWith('data:image/jpeg'))

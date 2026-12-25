@@ -1,3 +1,3 @@
 import { play } from './beurten.ts'
 
-play('beurt', 'muur')
+play(false, 'beurt', 'muur')

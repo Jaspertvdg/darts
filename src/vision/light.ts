@@ -1,7 +1,7 @@
 // Heldert het beeld op, zodat vaste drempels en het netwerk ook bij weinig of ongelijk licht werken.
 // Niet in de Python-referentie. De witte vakken van het lege bord zijn de maat.
 import { SECTORS, type Calibration } from './calibration.ts'
-import { sampleGray, toGray, type Img } from './cv.ts'
+import { cv, floats, sampleGray, scope, toGray, toMat, type Img } from './cv.ts'
 import { clamp, lstsq, median, rad, type P2 } from './math.ts'
 
 const WHITE = 205 // hier komt het wit van het bord op uit
@@ -58,4 +58,35 @@ export function toRgba(img: Img): Uint8ClampedArray<ArrayBuffer> {
     out[p] = img.data[j + 2]; out[p + 1] = img.data[j + 1]; out[p + 2] = img.data[j]; out[p + 3] = 255
   }
   return out
+}
+
+const CRISP_MM = 1.7 // overgang tussen zwart en wit op een scherpe foto, in mm op het bord
+
+/** Onscherpte als sigma in werkpixels, uit de gemeten breedte van de randen op het bord. Nul als het scherp genoeg is. */
+export function blurOf(edgeMm: number): number {
+  const s = 0.6 * Math.sqrt(Math.max(0, edgeMm ** 2 - CRISP_MM ** 2))
+  return s < 0.7 ? 0 : Math.min(3.5, s)
+}
+
+/**
+ * Haalt onscherpte terug (Van Cittert): vervaag het beeld nog eens en tel op wat daarbij verloren gaat. In het donker
+ * strijkt de telefoon ruis glad, en dan verdwijnen de dunne schacht en punt van een pijl als eerste.
+ */
+export function sharpen(img: Img, sigma: number, rounds = 2): Img {
+  if (!sigma) return img
+  const from = new Float32Array(img.data), x = from.slice()
+  for (let n = 0; n < rounds; n++) scope((k) => {
+    const soft = k(new cv.Mat())
+    cv.GaussianBlur(toMat(k, { w: img.w, h: img.h, data: x }, 3), soft, new cv.Size(0, 0), sigma)
+    const g = floats(soft)
+    for (let i = 0; i < x.length; i++) x[i] = Math.max(0, Math.min(255, x[i] + from[i] - g[i]))
+  })
+  return { ...img, data: Uint8Array.from(x, Math.round) }
+}
+
+/** Vergroot wat er tussen twee beelden veranderde, voor pijlen die nauwelijks afsteken. */
+export function amplify(before: Img, after: Img, k: number): Img {
+  const a = before.data, b = after.data, data = new Uint8Array(b.length)
+  for (let i = 0; i < data.length; i++) data[i] = Math.max(0, Math.min(255, Math.round(a[i] + k * (b[i] - a[i]))))
+  return { ...after, data }
 }

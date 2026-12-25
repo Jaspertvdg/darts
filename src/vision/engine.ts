@@ -4,7 +4,7 @@ import { findBoard, measure, type Board, type Quality } from './board.ts'
 import { calibrate, recalibrate, type Calibration } from './calibration.ts'
 import { phaseCorrelate, shrink, toGray, type Box, type Field, type Img } from './cv.ts'
 import { region } from './darts.ts'
-import { brighten, fromRgba, gainFor, lightAt, measureLight, type Light } from './light.ts'
+import { blurOf, brighten, fromRgba, gainFor, lightAt, measureLight, type Light } from './light.ts'
 import type { P2 } from './math.ts'
 import type { Net } from './tip-net.ts'
 import { Stillness, Tracker, type Options, type Status, type TrackerEvent } from './tracker.ts'
@@ -32,6 +32,7 @@ export interface Report {
   event: TrackerEvent | null
   shiftMm: number | null // laatst gemeten verschuiving
   gain: number // versterking in het midden van het beeld
+  blur: number // teruggehaalde onscherpte, sigma in werkpixels
   calibration: Calibration | null
 }
 
@@ -46,9 +47,11 @@ export class Engine {
   private shift: number | null = null
   private checked = 0
   private options: Partial<Options>
+  private blur = 0
+  private last: Img | null = null
 
   constructor(private nets: Net[], options: Partial<Options> = {}) {
-    this.options = { stillFrames: 8, average: 4, ...options }
+    this.options = { stillFrames: 8, average: 4, retry: true, ...options }
     this.still = new Stillness(4)
   }
 
@@ -91,6 +94,7 @@ export class Engine {
   frame(rgba: Uint8Array | Uint8ClampedArray, w: number, h: number, now: number): Report {
     const img = fromRgba(rgba, w, h, this.gain)
     let event: TrackerEvent | null = null
+    this.last = img
     if (this.state === 'arming') this.arm(img, now)
     else if (this.tracker) {
       const t = this.tracker
@@ -105,8 +109,22 @@ export class Engine {
     }
     return {
       state: this.state, status: this.tracker?.status ?? 'moving', event, shiftMm: this.shift,
-      gain: this.gain ? this.gain[(h >> 1) * w + (w >> 1)] / 256 : 1, calibration: this.cal,
+      gain: this.gain ? this.gain[(h >> 1) * w + (w >> 1)] / 256 : 1, calibration: this.cal, blur: this.blur,
     }
+  }
+
+  /** Waarmee de herkenning nu vergelijkt en wat hij nu ziet. Voor een gemiste pijl in het diagnosebestand. */
+  pair(): { before: Img; after: Img } | null {
+    const before = this.tracker?.reference
+    if (!before || !this.last) return null
+    return { before, after: this.tracker!.still ? this.tracker!.image() : this.last }
+  }
+
+  private follow(empty: Img) { this.tracker = new Tracker(this.cal!, empty, this.nets, { ...this.options, blur: this.blur }, this.box) }
+
+  private blurIn(img: Img): number {
+    const b = findBoard(img)
+    return b ? blurOf(measure(img, b).edgeMm) : this.blur
   }
 
   private local(): Calibration {
@@ -125,7 +143,9 @@ export class Engine {
     this.cal = better.movedBy(-x0, -y0, size)
     this.light = measureLight(raw, better, [0, 0])
     this.gain = gainFor(this.light, raw.w, raw.h)
-    this.tracker = new Tracker(this.cal, brighten(raw, this.gain), this.nets, this.options, this.box)
+    const empty = brighten(raw, this.gain)
+    this.blur = this.blurIn(empty)
+    this.follow(empty)
     this.state = 'running'
     this.shift = 0
   }
@@ -136,12 +156,19 @@ export class Engine {
     if (this.state !== 'running') return
     const l = measureLight(img, this.local(), [0, 0]), mid = lightAt(l, img.w / 2, img.h / 2), old = this.gain![(img.h >> 1) * img.w + (img.w >> 1)] / 256
     const want = Math.min(4, Math.max(1, (old * 205) / mid))
-    if (want / old > 0.87 && want / old < 1.15) return
+    if (want / old > 0.87 && want / old < 1.15) {
+      // Scherptestelling en ruisonderdrukking van de telefoon veranderen ook.
+      const blur = this.blurIn(img)
+      if (Math.abs(blur - this.blur) > 0.5) { this.blur = blur; this.follow(img) }
+      return
+    }
     // Het beeld was al opgehelderd: tel de oude versterking bij de nieuwe op.
     this.light = [this.light![0] + l[0] - Math.log(205), this.light![1] + l[1], this.light![2] + l[2]]
     const next = gainFor(this.light, img.w, img.h), step = next.map((g, i) => Math.min(65535, Math.round((g * 256) / this.gain![i])))
     this.gain = next
-    this.tracker = new Tracker(this.cal!, brighten(img, step), this.nets, this.options, this.box)
+    const empty = brighten(img, step)
+    this.blur = this.blurIn(empty)
+    this.follow(empty)
   }
 
   private recheck(img: Img, now: number, otherwise: State) {

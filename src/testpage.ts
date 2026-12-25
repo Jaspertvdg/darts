@@ -13,8 +13,9 @@ const video = el<HTMLVideoElement>('video'), lines = el<HTMLCanvasElement>('line
 const camera = new Camera(video), vision = new Vision(video, () => camera.live), wake = new WakeLock()
 const KEEP = 9 // zoveel worpen met foto's gaan mee in het diagnosebestand
 
-interface Throw { id: number; at: string; turn: number; dart: Dart | null; ms: number; wrong: boolean; before?: Blob; after?: Blob; cal: unknown }
+interface Throw { id: number; at: string; turn: number; dart: Dart | null; ms: number; wrong: boolean; missed: boolean; before?: Blob; after?: Blob; cal: unknown }
 let throws: Throw[] = [], turn = 1, quality: Quality | null = null, frame: FrameInfo | null = null, setup: Setup | null = null
+const tally: Record<string, number> = {}
 let count = 0, fps = 0, since = 0, slowest = 0, worst = 0
 const born = performance.now(), log: string[] = []
 const note = (text: string) => { log.push(`${((performance.now() - born) / 1000).toFixed(1)}s ${text}`); if (log.length > 400) log.shift() }
@@ -86,6 +87,7 @@ function numbers() {
     ['Fout van de kalibratie', vision.cal ? `${vision.cal.errorMm.toFixed(2)} mm` : '-'],
     ['Camera staat', vision.cal?.camera ? `${Math.abs(vision.cal.camera[0] / 10).toFixed(0)} cm ${vision.cal.camera[0] > 0 ? 'rechts' : 'links'}, ${Math.abs(vision.cal.camera[2] / 10).toFixed(0)} cm ervoor` : '-'],
     ['Ophelderen', frame ? `${frame.gain.toFixed(1)}x` : '-'],
+    ['Verscherpen', frame ? (frame.blur ? `ja, ${frame.blur.toFixed(1)} px` : 'niet nodig') : '-'],
     ['Verschuiving', frame?.shiftMm != null ? `${frame.shiftMm.toFixed(1)} mm` : '-'],
     ['Beelden per seconde', fps ? fps.toFixed(1) : '-'],
     ['Rekentijd per beeld', frame ? `${frame.ms.toFixed(0)} ms (hoogste ${worst.toFixed(0)})` : '-'],
@@ -95,7 +97,7 @@ function numbers() {
     ['Geopend als app', matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone ? 'ja' : 'nee, in de browser'],
     ['Loopt al', `${Math.floor(up / 60)}:${String(up % 60).padStart(2, '0')}`],
     ['Versie', __VERSION__],
-    ['Worpen', `${throws.length}, waarvan ${throws.filter((t) => t.wrong).length} fout`],
+    ['Worpen', `${throws.filter((t) => !t.missed).length}, ${throws.filter((t) => t.wrong).length} fout, ${throws.filter((t) => t.missed).length} gemist`],
   ]
   if (s?.frameRate) rows.splice(1, 0, ['Camera levert', `${Math.round(s.frameRate)} beelden/s`])
   el('numbers').replaceChildren(...rows.flatMap(([k, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; return [a, b] }))
@@ -113,7 +115,7 @@ function checks(q: Quality | null) {
 }
 
 function list() {
-  const mine = throws.filter((t) => t.turn === turn), last = mine.at(-1)
+  const mine = throws.filter((t) => t.turn === turn), last = mine.filter((t) => !t.missed).at(-1)
   el('score').hidden = !last
   if (last) {
     el('field').textContent = last.dart ? shown(last.dart.field) : '0'
@@ -124,11 +126,12 @@ function list() {
   el('throws').replaceChildren(...mine.map((t) => {
     const li = document.createElement('li'), b = document.createElement('b'), info = document.createElement('small'), wrong = document.createElement('button')
     b.textContent = t.dart ? shown(t.dart.field) : '0'
-    info.textContent = !t.dart ? 'geen pijl gevonden' : isUnsure(t.dart) ? 'onzeker' : 'zeker'
+    info.textContent = t.missed ? 'gemist, beeld bewaard' : !t.dart ? 'geen pijl gevonden' : isUnsure(t.dart) ? 'onzeker' : 'zeker'
     li.className = `${!t.dart || isUnsure(t.dart) ? 'unsure' : ''} ${t.wrong ? 'wrong' : ''}`
     wrong.textContent = t.wrong ? 'Toch goed' : 'Klopt niet'
     wrong.onclick = () => { t.wrong = !t.wrong; note(`worp ${t.id} ${t.wrong ? 'fout' : 'goed'}`); list(); numbers() }
-    li.append(b, info, wrong)
+    li.append(b, info)
+    if (!t.missed) li.append(wrong)
     return li
   }))
 }
@@ -147,6 +150,8 @@ vision.onSetup = (s, q) => {
 vision.onFrame = (f) => {
   frame = f
   count++
+  const kind = f.state === 'running' ? f.status : f.state
+  tally[kind] = (tally[kind] ?? 0) + 1
   worst = Math.max(worst, f.ms)
   const now = performance.now()
   if (now - since > 2000) { fps = (count * 1000) / (now - since); count = 0; since = now; numbers() }
@@ -159,14 +164,14 @@ vision.onFrame = (f) => {
   else say({ ready: 'Gooi maar', moving: 'Beweging', blocked: 'Er staat iets voor het bord', removing: 'Haal de pijlen eruit', full: 'Drie pijlen. Haal ze eruit.', unsure: 'Ik kijk nog even' }[f.status])
   if (f.cal || f.cleared !== null) draw()
 }
-vision.onThrow = ({ dart, before, after }: ThrowInfo, ms) => {
+vision.onThrow = ({ dart, missed, before, after }: ThrowInfo, ms) => {
   slowest = Math.max(slowest, ms)
-  throws.push({ id: throws.length + 1, at: new Date().toISOString(), turn, dart, ms, wrong: false, before, after, cal: vision.cal })
+  throws.push({ id: throws.length + 1, at: new Date().toISOString(), turn, dart, ms, wrong: false, missed, before, after, cal: vision.cal })
   // Bewaar alleen van de laatste worpen de foto's; van foute worpen blijven ze langer staan.
   const full = throws.filter((t) => t.before)
-  if (full.length > KEEP) { const old = full.find((t) => !t.wrong) ?? full[0]; old.before = old.after = undefined }
-  note(`worp ${dart ? dart.field : 'onbekend'} ${ms.toFixed(0)} ms`)
-  speak(dart ? spoken(dart.field) : 'no score')
+  if (full.length > KEEP) { const old = full.find((t) => !t.wrong && !t.missed) ?? full[0]; old.before = old.after = undefined }
+  note(missed ? 'gemiste pijl gemeld' : `worp ${dart ? dart.field : 'onbekend'} ${ms.toFixed(0)} ms`)
+  if (!missed) speak(dart ? spoken(dart.field) : 'no score')
   list()
   draw()
   numbers()
@@ -188,6 +193,7 @@ async function openCamera() {
   for (const id of ['start', 'turn', 'voice', 'share', 'options']) el(id).hidden = false
   const lens = el<HTMLSelectElement>('lens'), all = await camera.lenses()
   lens.replaceChildren(...all.map((l) => new Option(l.label, l.id, false, l.id === camera.settings?.deviceId)))
+  el('torch').hidden = !camera.hasTorch
   const z = (camera.capabilities as { zoom?: { min: number; max: number } } | null)?.zoom
   el('zoomRow').hidden = !z
   if (z) {
@@ -200,7 +206,8 @@ async function openCamera() {
 
 function calibrating() {
   el('start').hidden = el('turn').hidden = el('options').hidden = false
-  el('again').hidden = true
+  el('again').hidden = el('missed').hidden = true
+  el('torch').hidden = !camera.hasTorch
   el('checks').hidden = false
   setup = null
   frame = null
@@ -214,7 +221,8 @@ el('start').onclick = () => {
   if (!setup) return
   turn = (throws.at(-1)?.turn ?? 0) + 1
   el('start').hidden = el('turn').hidden = el('options').hidden = el('checks').hidden = true
-  el('again').hidden = false
+  el('again').hidden = el('missed').hidden = false
+  el('torch').hidden = true
   since = performance.now()
   count = worst = 0
   note(`start ${JSON.stringify(quality)}`)
@@ -223,6 +231,16 @@ el('start').onclick = () => {
   void wake.hold()
 }
 el('again').onclick = calibrating
+el('missed').onclick = () => vision.missed()
+let torch = false
+el('torch').onclick = () => {
+  camera.torch(!torch).then(() => {
+    torch = !torch
+    el('torch').textContent = torch ? 'Lamp uit' : 'Lamp aan'
+    el('torch').setAttribute('aria-pressed', String(torch))
+    note(`lamp ${torch ? 'aan' : 'uit'}`)
+  }).catch((e) => say(`Lamp lukt niet: ${e.message}`, true))
+}
 // Twee vakken tegelijk, want de kleuren bepalen al welke vakken rood of groen zijn.
 el('turn').onclick = () => { vision.turn = (vision.turn + 2) % 20; note(`cijfers ${vision.turn} vakken gedraaid`) }
 el('voice').onclick = () => {
@@ -250,6 +268,7 @@ async function revive(why: string) {
   try {
     const size = [video.videoWidth, video.videoHeight].join()
     await camera.open()
+    if (torch) await camera.torch(true).catch(() => {})
     say('Camera is terug')
     if ([video.videoWidth, video.videoHeight].join() !== size) calibrating()
     else vision.wake()
@@ -297,7 +316,7 @@ async function diagnosis(): Promise<File> {
   const data = {
     version: __VERSION__, made: new Date().toISOString(), agent: navigator.userAgent, screen: [innerWidth, innerHeight, devicePixelRatio],
     camera: { label: camera.track?.label, settings: camera.settings, capabilities: camera.capabilities, lenses: (await camera.lenses()).map((l) => l.label), wanted: camera.size },
-    scale: vision.scale, turn: vision.turn, cal: vision.cal, quality, frame, fps, worst, slowest, loadMs: vision.loadMs, wake: wake.on || wake.problem, log,
+    scale: vision.scale, turn: vision.turn, cal: vision.cal, quality, frame, tally, torch, fps, worst, slowest, loadMs: vision.loadMs, wake: wake.on || wake.problem, log,
     throws: await Promise.all(throws.map(async (t) => ({ ...t, before: t.before && (await text(t.before)), after: t.after && (await text(t.after)) }))),
     view: shot && (await text(shot)),
   }

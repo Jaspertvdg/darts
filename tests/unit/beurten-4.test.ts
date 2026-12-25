@@ -1,3 +1,3 @@
 import { play } from './beurten.ts'
 
-play('pijl_blijft', 'hand_schaduw')
+play(false, 'pijl_blijft', 'hand_schaduw')

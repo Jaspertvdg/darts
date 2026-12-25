@@ -73,6 +73,12 @@ export class Camera {
     this.video.srcObject = null
   }
 
+  /** Kan de lamp van de telefoon aan? */
+  get hasTorch() { return !!(this.capabilities as { torch?: boolean } | null)?.torch }
+  async torch(on: boolean) {
+    await this.track?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] })
+  }
+
   async zoom(value: number) {
     await this.track?.applyConstraints({ advanced: [{ zoom: value } as MediaTrackConstraintSet] })
   }
