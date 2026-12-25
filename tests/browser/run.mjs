@@ -11,17 +11,17 @@ const root = fileURLToPath(new URL('../..', import.meta.url)), out = `${root}tes
 const require = createRequire(import.meta.url)
 const playwright = require('playwright') // staat los van dit project: npm install -g playwright
 const views = { staand: { width: 390, height: 844, turn: 1 }, liggend: { width: 844, height: 390, turn: 6 } }
-const PORT = 4611, url = `http://localhost:${PORT}/darts/`
+const PORT = 4611, url = process.env.APP_URL ?? `http://localhost:${PORT}/darts/` // APP_URL: test een al gepubliceerde versie
 const [, , name, child] = process.argv
 if (!child) {
   // Eén testserver; de standen draaien tegelijk, elk in een eigen proces.
   assert(existsSync(`${root}dist/index.html`), 'Draai eerst npm run build')
-  const server = spawn(process.execPath, [`${root}node_modules/vite/bin/vite.js`, 'preview', '--base', '/darts/', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] })
+  const server = process.env.APP_URL ? null : spawn(process.execPath, [`${root}node_modules/vite/bin/vite.js`, 'preview', '--base', '/darts/', '--port', String(PORT), '--strictPort'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] })
   let codes = [1]
   try {
-    for (let i = 0; ; i++) { try { if ((await fetch(url)).ok) break } catch { assert(i < 150 && server.exitCode === null, 'testserver start niet') } await new Promise((r) => setTimeout(r, 100)) }
+    for (let i = 0; server; i++) { try { if ((await fetch(url)).ok) break } catch { assert(i < 150 && server.exitCode === null, 'testserver start niet') } await new Promise((r) => setTimeout(r, 100)) }
     codes = await Promise.all((name ? [name] : Object.keys(views)).map((v) => new Promise((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), v, 'kind'], { stdio: 'inherit' }).on('exit', ok))))
-  } finally { server.kill() }
+  } finally { server?.kill() }
   process.exit(codes.some((c) => c !== 0) ? 1 : 0)
 }
 const view = views[name], EMPTY = 14, HOLD = 5, AFTER = 60 // seconden
@@ -54,13 +54,13 @@ closeSync(fd)
 
 let browser, last
 try {
-  browser = await playwright.chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${film}`] })
+  browser = await playwright.chromium.launch({ ...(process.env.APP_URL && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}), args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${film}`] })
   const page = await (await browser.newContext({ viewport: { width: view.width, height: view.height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'nl-NL', permissions: ['camera'] })).newPage()
   last = page
   const problems = [], outside = []
   page.on('pageerror', (e) => problems.push(String(e)))
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
-  page.on('request', (r) => !/^(http:\/\/localhost:|blob:|data:)/.test(r.url()) && outside.push(r.url()))
+  page.on('request', (r) => !/^(blob:|data:)/.test(r.url()) && !r.url().startsWith(new URL('/', url).href) && outside.push(r.url()))
   const shot = (n) => page.screenshot({ path: `${out}/${name}-${n}.png` })
 
   await page.goto(url)
