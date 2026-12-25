@@ -1,6 +1,6 @@
 # PLAN: darts-app met automatische score
 
-Status: akkoord, fase 1 begint zodra de repository bestaat.
+Status: fase 1 in uitvoering.
 
 **Jouw situatie:** iPhone 14 met de nieuwste iOS, openbare repository, geen surround, wisselend licht met donkere plekken, en vrijheid in waar de camera staat.
 
@@ -41,24 +41,26 @@ Klonen lukte. Ik heb de Python-versie hier gedraaid op de 24 worpen, met OpenCV 
 De pagina's van WebKit en Apple's forum zijn vanuit mijn omgeving geblokkeerd. Punten met "melding" ken ik alleen uit zoekresultaten; die controleren we op jouw toestel. wero-wallet.eu is hier ook onbereikbaar, dus ik volg jouw stijlbeschrijving.
 
 ### Vrijheid in camerapositie en licht: gemeten
-Ik heb de voorbeeldfoto's bewerkt en opnieuw door de Python-versie gehaald. "Goed" betekent: hetzelfde vak als op de originele foto.
+**Correctie:** eerder meldde ik dat half licht en een schaduwverloop geen probleem waren (24 van de 24). Dat klopte niet. De willekeurige ruis die ik toen toevoegde, hielp de herkenning toevallig. Zonder die ruis zakt de Python-versie flink weg. De app heldert het beeld daarom eerst op, per plek op het bord, met de witte vakken van het lege bord als maat.
 
-| Bewerking | Vak goed | Grootste afwijking |
+| Bewerking (geen of weinig ruis) | Python | Met ophelderen vooraf |
 |---|---|---|
-| Origineel | 24/24 | 0,36 mm |
-| Gespiegeld (camera aan de andere kant) | 23/24 | 0,58 mm |
-| Helft van het licht | 24/24 | 1,20 mm |
-| Schaduwverloop over het bord | 24/24 | 1,21 mm |
-| 30% van het licht | 9/24, waarvan 11 pijlen gemist | 23,8 mm |
-| 75% van de pixels | 22/24 | 1,62 mm |
-| 50% van de pixels | 21/24, waarvan 1 pijl gemist | 3,26 mm |
+| Origineel | 24/24 | 24/24 |
+| Half licht | 15/24 | 24/24 |
+| 30% licht | 2/24 | 24/24 |
+| Schaduwverloop | 17/24 | 23/24 |
+| Schaduwverloop en half licht | 7/24 | 24/24 |
+| 30% licht met veel ruis | 5/24 | 19/24, en 24/24 als de ruis door middelen halveert |
+| Gespiegeld (camera aan de andere kant) | 23/24 | |
+| 75% van de pixels | 22/24 | |
+| 50% van de pixels | 21/24 | |
 
 Los daarvan heb ik de 8 foto's van het lege bord omgerekend naar andere kijkhoeken. Kalibreren lukte van -52 tot +60 graden in 79 van de 80 pogingen, met een fout van hooguit 0,62 mm. Bij -60 graden lukte het 6 van de 8 keer.
 
 Gevolgen voor het plan:
 - **Links of rechts van het bord mag allebei**, en de precieze plek is vrij. De app keurt een plek goed op kijkhoek, pixels per mm en licht.
 - **Richtlijn:** kijkhoek 20 tot 45 graden. Daarbuiten waarschuwt de app, maar blokkeert niet. Hoe goed de *pijlpunt* buiten ongeveer 33 graden gevonden wordt weet ik niet: daar zijn geen foto's van. Dat meten we op jouw bord.
-- **Iets donker is geen probleem, echt donker wel.** De app meet het licht per deel van het bord en waarschuwt op tijd.
+- **Donkere plekken vangt de app op** door op te helderen en een paar stilstaande beelden te middelen. Hij waarschuwt als het toch te donker is.
 - **Pixels tellen meer dan de plek.** Verder weg mag, zolang het bord groot genoeg in beeld blijft.
 - **De iPhone 14 heeft een hoofdcamera van 12 megapixel**, dus 2x zoom levert waarschijnlijk weinig echt detail op. Ik vraag daarom eerst een 4K-beeld aan en verwerk alleen het stuk met het bord. Of Safari 4K geeft, zien we op de testpagina.
 

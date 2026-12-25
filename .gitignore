@@ -1,0 +1,5 @@
+node_modules
+dist
+public/opencv
+tests/browser/out
+*.log

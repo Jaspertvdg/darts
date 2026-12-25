@@ -1,0 +1,880 @@
+[
+ {
+  "name": "beurt",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      22,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "2",
+    "count": 20,
+    "events": [
+     [
+      42,
+      "dart",
+      "S20",
+      [
+       -13.9,
+       -90.3
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "3",
+    "count": 20,
+    "events": [
+     [
+      62,
+      "dart",
+      "S8",
+      [
+       -70.4,
+       11.8
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "hand1",
+    "count": 1,
+    "events": [],
+    "status": "moving"
+   },
+   {
+    "scene": "hand2",
+    "count": 1,
+    "events": [],
+    "status": "moving"
+   },
+   {
+    "scene": "2",
+    "count": 20,
+    "events": [],
+    "status": "removing"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [],
+    "status": "removing"
+   },
+   {
+    "scene": "0",
+    "count": 20,
+    "events": [
+     [
+      124,
+      "cleared",
+      3,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      144,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   }
+  ]
+ },
+ {
+  "name": "muur",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "wall",
+    "count": 90,
+    "events": [
+     [
+      76,
+      "unknown",
+      null,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "wall2",
+    "count": 90,
+    "events": [
+     [
+      166,
+      "unknown",
+      null,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "wall",
+    "count": 90,
+    "events": [],
+    "status": "removing"
+   },
+   {
+    "scene": "0",
+    "count": 90,
+    "events": [
+     [
+      292,
+      "cleared",
+      0,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      382,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   }
+  ]
+ },
+ {
+  "name": "muur_en_bord",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      22,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "one_wall",
+    "count": 90,
+    "events": [
+     [
+      96,
+      "unknown",
+      null,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "wall",
+    "count": 90,
+    "events": [],
+    "status": "removing"
+   },
+   {
+    "scene": "0",
+    "count": 90,
+    "events": [
+     [
+      222,
+      "cleared",
+      1,
+      null
+     ]
+    ],
+    "status": "ready"
+   }
+  ]
+ },
+ {
+  "name": "ring_scheef",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      22,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "2",
+    "count": 20,
+    "events": [
+     [
+      42,
+      "dart",
+      "S20",
+      [
+       -13.9,
+       -90.3
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ring",
+    "count": 90,
+    "events": [
+     [
+      101,
+      "cleared",
+      2,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ring",
+    "count": 90,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "ring_one",
+    "count": 20,
+    "events": [
+     [
+      242,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ring",
+    "count": 90,
+    "events": [
+     [
+      262,
+      "cleared",
+      1,
+      null
+     ]
+    ],
+    "status": "ready"
+   }
+  ]
+ },
+ {
+  "name": "ring_scheef_drie",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      22,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "2",
+    "count": 20,
+    "events": [
+     [
+      42,
+      "dart",
+      "S20",
+      [
+       -13.9,
+       -90.3
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "3",
+    "count": 20,
+    "events": [
+     [
+      62,
+      "dart",
+      "S8",
+      [
+       -70.4,
+       11.8
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ring_two",
+    "count": 90,
+    "events": [],
+    "status": "removing"
+   },
+   {
+    "scene": "ring_one",
+    "count": 90,
+    "events": [],
+    "status": "removing"
+   },
+   {
+    "scene": "ring",
+    "count": 90,
+    "events": [
+     [
+      301,
+      "cleared",
+      3,
+      null
+     ]
+    ],
+    "status": "ready"
+   }
+  ]
+ },
+ {
+  "name": "pijl_blijft",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      22,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "2",
+    "count": 20,
+    "events": [
+     [
+      42,
+      "dart",
+      "S20",
+      [
+       -13.9,
+       -90.3
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ring_two",
+    "count": 150,
+    "events": [
+     [
+      62,
+      "unknown",
+      null,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ring_left",
+    "count": 150,
+    "events": [],
+    "status": "removing"
+   }
+  ]
+ },
+ {
+  "name": "hand_schaduw",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 20,
+    "events": [
+     [
+      22,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "2",
+    "count": 20,
+    "events": [
+     [
+      42,
+      "dart",
+      "S20",
+      [
+       -13.9,
+       -90.3
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "hand1",
+    "count": 100,
+    "events": [
+     [
+      116,
+      "unknown",
+      null,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "hand2",
+    "count": 100,
+    "events": [],
+    "status": "blocked"
+   },
+   {
+    "scene": "hand3",
+    "count": 100,
+    "events": [],
+    "status": "blocked"
+   },
+   {
+    "scene": "shadow",
+    "count": 100,
+    "events": [],
+    "status": "blocked"
+   },
+   {
+    "scene": "dark",
+    "count": 100,
+    "events": [],
+    "status": "removing"
+   }
+  ]
+ },
+ {
+  "name": "stuiter",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "ring",
+    "count": 120,
+    "events": [
+     [
+      22,
+      "unknown",
+      null,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ringb",
+    "count": 120,
+    "events": [
+     [
+      142,
+      "unknown",
+      null,
+      null
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ringb_one",
+    "count": 20,
+    "events": [
+     [
+      262,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   },
+   {
+    "scene": "ringb",
+    "count": 90,
+    "events": [
+     [
+      321,
+      "cleared",
+      1,
+      null
+     ]
+    ],
+    "status": "ready"
+   }
+  ]
+ },
+ {
+  "name": "start_met_pijlen",
+  "box": [
+   354,
+   68,
+   1292,
+   1032
+  ],
+  "to_image": [
+   [
+    1.2292383326913148,
+    -0.006332296061184779,
+    893.795303217022
+   ],
+   [
+    -0.2922157679980414,
+    1.9631119111975914,
+    550.997210180313
+   ],
+   [
+    -0.0004676777745558179,
+    -7.534475025596886e-06,
+    1.0
+   ]
+  ],
+  "steps": [
+   {
+    "scene": "3",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "2",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "0",
+    "count": 15,
+    "events": [],
+    "status": "ready"
+   },
+   {
+    "scene": "1",
+    "count": 15,
+    "events": [
+     [
+      67,
+      "dart",
+      "S9",
+      [
+       -89.3,
+       -62.6
+      ]
+     ]
+    ],
+    "status": "ready"
+   }
+  ]
+ }
+]
